@@ -140,6 +140,12 @@ internal class WindowsConsoleDriver : IConsoleDriver
         Kon.ForegroundColor = color;
     }
 
+    public void SetConsoleBackgroundColor(ConsoleColor color)
+    {
+        SafeConsole.BackgroundColor = color;
+        Kon.BackgroundColor = color;
+    }
+
     public void SetConsoleTitle(string title) => ConsoleWindow.Title = title;
 
     private static Stream OpenFileStream(IntPtr handle)

@@ -100,6 +100,17 @@ internal class LinuxConsoleDriver : IConsoleDriver
             ConsoleOut.Write(TtyInfo.GetAnsiCode(color));
     }
 
+    public void SetConsoleBackgroundColor(ConsoleColor color)
+    {
+        if (StdoutRedirected)
+            return;
+
+        if (UseMonoTtyDriver)
+            SafeConsole.BackgroundColor = color;
+        else
+            ConsoleOut.Write(TtyInfo.GetAnsiCode(color, true));
+    }
+
     public void SetConsoleTitle(string title)
     {
         if (StdoutRedirected)

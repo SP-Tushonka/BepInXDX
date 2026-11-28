@@ -22,5 +22,7 @@ internal interface IConsoleDriver
 
     void SetConsoleColor(ConsoleColor color);
 
+    void SetConsoleBackgroundColor(ConsoleColor color);
+
     void SetConsoleTitle(string title);
 }

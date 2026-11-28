@@ -19,10 +19,38 @@ public class ConsoleLogListener : ILogListener
     /// <inheritdoc />
     public void LogEvent(object sender, LogEventArgs eventArgs)
     {
-        ConsoleManager.SetConsoleColor(eventArgs.Level.GetConsoleColor());
-        ConsoleManager.ConsoleStream?.Write(eventArgs.ToStringLine());
+        var stream = ConsoleManager.ConsoleStream;
+        if (stream == null)
+            return;
+
+        // Coloured like the SPT server's console, the colour is reset before the line break so a background does not spill
+        var level = eventArgs.Level.GetHighestLevel();
+        ConsoleManager.SetConsoleColor(GetTextColor(level));
+        if (level == LogLevel.Fatal)
+            ConsoleManager.SetConsoleBackgroundColor(ConsoleColor.Red);
+
+        stream.Write(eventArgs.ToString());
+
+        if (level == LogLevel.Fatal)
+            ConsoleManager.SetConsoleBackgroundColor(ConsoleColor.Black);
         ConsoleManager.SetConsoleColor(ConsoleColor.Gray);
+        stream.Write(Environment.NewLine);
     }
+
+    /// <summary>
+    ///     Get the text colour the SPT server uses for a level, fatal entries also get a red background
+    /// </summary>
+    /// <param name="level">Highest level of the entry</param>
+    /// <returns>Text colour</returns>
+    private static ConsoleColor GetTextColor(LogLevel level) =>
+        level switch
+        {
+            LogLevel.Fatal   => ConsoleColor.Black,
+            LogLevel.Error   => ConsoleColor.Red,
+            LogLevel.Warning => ConsoleColor.Yellow,
+            LogLevel.Debug   => ConsoleColor.DarkGray,
+            _                => ConsoleColor.Gray
+        };
 
     /// <inheritdoc />
     public void Dispose() { }

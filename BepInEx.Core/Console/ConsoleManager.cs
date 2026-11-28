@@ -154,4 +154,11 @@ public static class ConsoleManager
 
         Driver.SetConsoleColor(color);
     }
+
+    public static void SetConsoleBackgroundColor(ConsoleColor color)
+    {
+        DriverCheck();
+
+        Driver.SetConsoleBackgroundColor(color);
+    }
 }

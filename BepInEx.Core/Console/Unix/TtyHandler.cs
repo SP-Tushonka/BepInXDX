@@ -15,18 +15,21 @@ internal class TtyInfo
 
     public string[] ForegroundColorStrings { get; set; }
 
+    public string[] BackgroundColorStrings { get; set; }
+
     public static TtyInfo Default { get; } = new()
     {
         MaxColors = 0
     };
 
-    public string GetAnsiCode(ConsoleColor color)
+    public string GetAnsiCode(ConsoleColor color, bool background = false)
     {
-        if (MaxColors <= 0 || ForegroundColorStrings == null)
+        var strings = background ? BackgroundColorStrings : ForegroundColorStrings;
+        if (MaxColors <= 0 || strings == null)
             return string.Empty;
 
         var index = (int) color % MaxColors;
-        return ForegroundColorStrings[index];
+        return strings[index];
     }
 }
 
@@ -162,6 +165,8 @@ internal static class TtyInfoParser
         //info.ForegroundColorStrings = ansiColorMapping.Select(x => setForegroundTemplate.Replace("%p1%", x.ToString())).ToArray();
         info.ForegroundColorStrings =
             ansiColorMapping.Select(x => $"\u001B[{(x > 7 ? 82 + x : 30 + x)}m").ToArray();
+        info.BackgroundColorStrings =
+            ansiColorMapping.Select(x => $"\u001B[{(x > 7 ? 92 + x : 40 + x)}m").ToArray();
 
         return info;
     }
