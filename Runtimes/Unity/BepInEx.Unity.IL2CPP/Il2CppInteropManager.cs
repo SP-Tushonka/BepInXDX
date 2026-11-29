@@ -177,6 +177,9 @@ internal static partial class Il2CppInteropManager
                 HashFile(md5, file);
             }
 
+        // The extracted libraries are only replaced by a rebuild, so a new source has to count on its own
+        HashString(md5, ResolveUnityBaseLibrariesSource());
+
         if (File.Exists(RenameMapPath))
         {
             HashFile(md5, RenameMapPath);
@@ -287,10 +290,15 @@ internal static partial class Il2CppInteropManager
         }
     }
 
+    private static string ResolveUnityBaseLibrariesSource()
+    {
+        var unityVersion = UnityInfo.Version;
+        return UnityBaseLibrariesSource.Value.Replace("{VERSION}", $"{unityVersion.Major}.{unityVersion.Minor}.{unityVersion.Build}");
+    }
+
     private static void DownloadUnityAssemblies() {
         var unityVersion = UnityInfo.Version;
-        var version = $"{unityVersion.Major}.{unityVersion.Minor}.{unityVersion.Build}";
-        var source = UnityBaseLibrariesSource.Value.Replace("{VERSION}", version);
+        var source = ResolveUnityBaseLibrariesSource();
         if (string.IsNullOrEmpty(source)) return;
 
         var baseFolder = Directory.CreateDirectory(UnityBaseLibsDirectory);
