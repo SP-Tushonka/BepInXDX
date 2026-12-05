@@ -24,6 +24,7 @@ internal class ConsoleWindow
     private static bool methodsInited;
     private static SetForegroundWindowDelegate setForeground;
     private static GetForegroundWindowDelegate getForeground;
+    private static GetWindowThreadProcessIdDelegate getWindowThreadProcessId;
     private static GetSystemMenuDelegate getSystemMenu;
     private static DeleteMenuDelegate deleteMenu;
     public static bool IsAttached { get; private set; }
@@ -68,8 +69,9 @@ internal class ConsoleWindow
                 if (error != 5) throw new Win32Exception("AllocConsole() failed");
             }
 
-            // Restore Foreground
-            setForeground(currWnd);
+            // A game that hands the foreground to another process cannot take it back, and DXGI then refuses exclusive fullscreen
+            if (currWnd != IntPtr.Zero && getWindowThreadProcessId(currWnd, out var owner) != 0 && owner == GetCurrentProcessId())
+                setForeground(currWnd);
         }
 
         ConsoleOutHandle = CreateFile("CONOUT$", 0x80000000 | 0x40000000, 2, IntPtr.Zero, 3, 0, IntPtr.Zero);
@@ -126,6 +128,7 @@ internal class ConsoleWindow
         var user32Dll = LoadLibraryEx("user32.dll", IntPtr.Zero, LOAD_LIBRARY_SEARCH_SYSTEM32);
         setForeground = GetProc<SetForegroundWindowDelegate>(user32Dll, "SetForegroundWindow");
         getForeground = GetProc<GetForegroundWindowDelegate>(user32Dll, "GetForegroundWindow");
+        getWindowThreadProcessId = GetProc<GetWindowThreadProcessIdDelegate>(user32Dll, "GetWindowThreadProcessId");
         getSystemMenu = GetProc<GetSystemMenuDelegate>(user32Dll, "GetSystemMenu");
         deleteMenu = GetProc<DeleteMenuDelegate>(user32Dll, "DeleteMenu");
     }
@@ -141,6 +144,9 @@ internal class ConsoleWindow
 
     [DllImport("kernel32.dll")]
     private static extern IntPtr GetConsoleWindow();
+
+    [DllImport("kernel32.dll")]
+    private static extern uint GetCurrentProcessId();
 
     [DllImport("kernel32.dll", ExactSpelling = true, SetLastError = true)]
     private static extern bool CloseHandle(IntPtr handle);
@@ -176,6 +182,9 @@ internal class ConsoleWindow
 
     [UnmanagedFunctionPointer(CallingConvention.Winapi)]
     private delegate IntPtr GetForegroundWindowDelegate();
+
+    [UnmanagedFunctionPointer(CallingConvention.Winapi)]
+    private delegate uint GetWindowThreadProcessIdDelegate(IntPtr hWnd, out uint processId);
 
     [UnmanagedFunctionPointer(CallingConvention.Winapi)]
     private delegate IntPtr GetSystemMenuDelegate(IntPtr hwnd, bool bRevert);
