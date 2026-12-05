@@ -16,6 +16,7 @@ runs:
             shell: bash
             run: |
                 git clone --depth 1 https://github.com/SP-Tushonka/Il2CppInterop "$RUNNER_TEMP/Il2CppInterop"
+                # BepInEx.Unity.IL2CPP floats on 1.*. Upstream's packages share the IDs, so the fork's version must stay above theirs.
                 dotnet build "$RUNNER_TEMP/Il2CppInterop/Il2CppInterop.Generator/Il2CppInterop.Generator.csproj" -c Release
                 dotnet build "$RUNNER_TEMP/Il2CppInterop/Il2CppInterop.HarmonySupport/Il2CppInterop.HarmonySupport.csproj" -c Release
                 echo "Il2CppInteropFeed=$RUNNER_TEMP/Il2CppInterop/bin/NuGet" >> "$GITHUB_ENV"
