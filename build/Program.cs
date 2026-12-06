@@ -333,7 +333,9 @@ public sealed class PushNuGetTask : FrostingTask<BuildContext>
         var settings = new DotNetNuGetPushSettings
         {
             Source = ctx.NugetSource,
-            ApiKey = ctx.NugetApiKey
+            ApiKey = ctx.NugetApiKey,
+            // A rerun of the same build pushes the same versions again, which the feed refuses
+            SkipDuplicate = true
         };
         foreach (var pkg in ctx.GetFiles(nugetPath.Combine("*.nupkg").FullPath))
             ctx.DotNetNuGetPush(pkg, settings);

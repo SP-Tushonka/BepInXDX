@@ -11,6 +11,9 @@ permissions:
 jobs:
     nightly:
         runs-on: ubuntu-latest
+        env:
+            NUGET_SOURCE: https://nuget.sp-tushonka.com/v3/index.json
+            NUGET_API_KEY: ${{ secrets.SPTUSHONKA_NUGET_API_KEY }}
         steps:
             -   uses: actions/checkout@v4
                 with:
@@ -36,7 +39,15 @@ jobs:
                     cpp2ilxdx-token: ${{ secrets.CPP2ILXDX_TOKEN }}
             -   name: Build
                 if: steps.previous.outputs.skip != 'true'
-                run: ./build.sh --target Publish --build-type BleedingEdge --build-id ${{ github.run_number }}
+                run: |
+                    # Packages are only pushed when the SPTUSHONKA_NUGET_API_KEY secret is set
+                    push=()
+                    [ -z "$NUGET_API_KEY" ] || push=(--nuget-source "$NUGET_SOURCE" --nuget-api-key "$NUGET_API_KEY")
+                    ./build.sh --target Publish --build-type BleedingEdge --build-id ${{ github.run_number }} "${push[@]}"
+            -   name: Publish Il2CppInterop packages
+                if: steps.previous.outputs.skip != 'true' && env.NUGET_API_KEY != ''
+                # The feed only gets a new Il2CppInterop when the fork's version rises, earlier pushes of a version stay
+                run: dotnet nuget push "$Il2CppInteropFeed/*.nupkg" --source "$NUGET_SOURCE" --api-key "$NUGET_API_KEY" --skip-duplicate
             -   name: Publish release
                 if: steps.previous.outputs.skip != 'true'
                 env:
