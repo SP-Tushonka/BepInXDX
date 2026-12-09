@@ -35,8 +35,6 @@ jobs:
                     workflow_id: build.yml
                     github_token: ${{ secrets.GITHUB_TOKEN }}
             -   uses: ./.github/actions/dependencies
-                with:
-                    cpp2ilxdx-token: ${{ secrets.CPP2ILXDX_TOKEN }}
             -   name: Build
                 run: |
                     ./build.sh --target Publish --build-type ${{ steps.info.outputs.build_type }} --build-id ${{ steps.info.outputs.build_id }} --last-build-commit \"${{ steps.last_successful_commit.outputs.commit_hash }}\" --nuget-api-key \"${{ secrets.BEPIN_DEV_NUGET_KEY }}\"

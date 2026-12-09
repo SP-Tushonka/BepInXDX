@@ -12,8 +12,6 @@ jobs:
         steps:
             -   uses: actions/checkout@v4
             -   uses: ./.github/actions/dependencies
-                with:
-                    cpp2ilxdx-token: ${{ secrets.CPP2ILXDX_TOKEN }}
             -   name: Build
                 run: |
                     ./build.sh --target Publish

@@ -35,8 +35,6 @@ jobs:
                     fi
             -   uses: ./.github/actions/dependencies
                 if: steps.previous.outputs.skip != 'true'
-                with:
-                    cpp2ilxdx-token: ${{ secrets.CPP2ILXDX_TOKEN }}
             -   name: Build
                 if: steps.previous.outputs.skip != 'true'
                 run: |
