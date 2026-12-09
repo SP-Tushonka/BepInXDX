@@ -35,7 +35,7 @@ public class BuildContext : FrostingContext
 
     public const string DistName = "BepInXDX";
     public const string DoorstopVersion = "4.6.0";
-    public const string DotnetRuntimeVersion = "10.0.15";
+    public const string DotnetRuntimeVersion = "10.0.16";
     public const string DobbyVersion = "1.0.5";
 
     internal readonly DistributionTarget[] Distributions =
