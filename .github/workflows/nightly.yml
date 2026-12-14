@@ -23,7 +23,7 @@ jobs:
                 env:
                     GH_TOKEN: ${{ github.token }}
                 run: |
-                    last=$(git tag --list 'nightly-*' --sort=-creatordate | head -n 1)
+                    last=$(git tag --list 'nightly-*' --sort=-version:refname | head -n 1)
                     echo "tag=$last" >> "$GITHUB_OUTPUT"
                     [ -n "$last" ] || exit 0
                     # Each release links the Il2CppInterop commit it was built from
