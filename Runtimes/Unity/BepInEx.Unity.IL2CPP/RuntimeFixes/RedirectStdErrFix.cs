@@ -13,6 +13,7 @@ internal static class RedirectStdErrFix
     private const int GENERIC_WRITE = 0x40000000;
     private const int CREATE_ALWAYS = 2;
     private const int FILE_ATTRIBUTE_NORMAL = 0x00000080;
+    private const int STD_ERROR_STREAM = 2;
 
     [DllImport("kernel32.dll", CharSet = CharSet.Auto, SetLastError = true)]
     private static extern nint CreateFile(string fileName,
@@ -26,6 +27,20 @@ internal static class RedirectStdErrFix
     [DllImport("kernel32.dll", SetLastError = true)]
     private static extern bool SetStdHandle(int nStdHandle, nint hConsoleOutput);
 
+    [DllImport("ucrtbase.dll", EntryPoint = "__acrt_iob_func", CallingConvention = CallingConvention.Cdecl)]
+    private static extern nint GetStream(uint index);
+
+    [DllImport("ucrtbase.dll", EntryPoint = "freopen", CallingConvention = CallingConvention.Cdecl)]
+    private static extern nint ReopenStream(string fileName, string mode, nint stream);
+
+    [DllImport("ucrtbase.dll", EntryPoint = "_fileno", CallingConvention = CallingConvention.Cdecl)]
+    private static extern int GetDescriptor(nint stream);
+
+    [DllImport("ucrtbase.dll", EntryPoint = "_open_osfhandle", CallingConvention = CallingConvention.Cdecl)]
+    private static extern int OpenDescriptor(nint handle, int flags);
+
+    [DllImport("ucrtbase.dll", EntryPoint = "_dup2", CallingConvention = CallingConvention.Cdecl)]
+    private static extern int ReplaceDescriptor(int source, int target);
 
     public static void Apply()
     {
@@ -42,7 +57,22 @@ internal static class RedirectStdErrFix
 
             if (!SetStdHandle(STD_ERROR_HANDLE, errorFile))
                 Logger.Log(LogLevel.Warning, "Failed to redirect stderr; skipping error redirection");
+
+            if (!RedirectRuntimeErrors(errorFile))
+                Logger.Log(LogLevel.Warning, "Failed to redirect the error output of the .NET runtime");
         }
         // On unix, we can generally redirect stderr to a file "normally" via piping
+    }
+
+    // The .NET runtime writes its crash messages through the C runtime, which keeps the handle it started with
+    private static bool RedirectRuntimeErrors(nint errorFile)
+    {
+        // A game started without a console has no descriptor to replace until the stream is opened
+        var stream = GetStream(STD_ERROR_STREAM);
+        if (ReopenStream("NUL", "w", stream) == 0)
+            return false;
+
+        var descriptor = OpenDescriptor(errorFile, 0);
+        return descriptor != -1 && ReplaceDescriptor(descriptor, GetDescriptor(stream)) != -1;
     }
 }
