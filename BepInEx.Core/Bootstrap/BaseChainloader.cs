@@ -175,7 +175,7 @@ public abstract class BaseChainloader<TPlugin>
 
         if (ConfigDiskLogging.Value)
             Logger.Listeners.Add(new DiskLogListener("LogOutput.log", ConfigDiskLoggingDisplayedLevel.Value,
-                                                     ConfigDiskAppend.Value, ConfigDiskLoggingInstantFlushing.Value,
+                                                     ConfigDiskAppend.Value, ConfigDiskLoggingDelayedFlushing.Value,
                                                      ConfigDiskLoggingFileLimit.Value));
 
         if (!TraceLogSource.IsListening)
@@ -506,12 +506,12 @@ public abstract class BaseChainloader<TPlugin>
      LogLevel.Fatal | LogLevel.Error | LogLevel.Warning | LogLevel.Message | LogLevel.Info,
      "Only displays the specified log levels in the disk log output.");
 
-    private static readonly ConfigEntry<bool> ConfigDiskLoggingInstantFlushing = ConfigFile.CoreConfig.Bind(
-     "Logging.Disk", "InstantFlushing",
+    private static readonly ConfigEntry<bool> ConfigDiskLoggingDelayedFlushing = ConfigFile.CoreConfig.Bind(
+     "Logging.Disk", "DelayedFlushing",
      false,
      new StringBuilder()
-         .AppendLine("If true, instantly writes any received log entries to disk.")
-         .AppendLine("This incurs a major performance hit if a lot of log messages are being written, however it is really useful for debugging crashes.")
+         .AppendLine("If true, writes log entries to disk every two seconds instead of instantly.")
+         .AppendLine("This is faster if a lot of log messages are being written, but the last messages before a crash are lost.")
          .ToString());
 
     private static readonly ConfigEntry<int> ConfigDiskLoggingFileLimit = ConfigFile.CoreConfig.Bind(
