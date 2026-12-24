@@ -84,6 +84,7 @@ public static class Preloader
 
 
             Chainloader = new IL2CPPChainloader();
+            Chainloader.Finished += Il2CppInteropManager.CloseTemporaryConsole;
 
             Chainloader.Initialize();
         }

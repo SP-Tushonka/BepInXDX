@@ -42,13 +42,22 @@ internal static class RedirectStdErrFix
     [DllImport("ucrtbase.dll", EntryPoint = "_dup2", CallingConvention = CallingConvention.Cdecl)]
     private static extern int ReplaceDescriptor(int source, int target);
 
+    private static nint errorFile = INVALID_HANDLE_VALUE;
+
+    // Opening a console points stderr at that console
+    public static void Reapply()
+    {
+        if (errorFile != INVALID_HANDLE_VALUE)
+            SetStdHandle(STD_ERROR_HANDLE, errorFile);
+    }
+
     public static void Apply()
     {
         if (PlatformDetection.OS.Is(OSKind.Windows))
         {
-            var errorFile = CreateFile(Path.Combine(Paths.BepInExRootPath, "ErrorLog.log"), GENERIC_WRITE,
-                                       FILE_SHARE_READ,
-                                       0, CREATE_ALWAYS, FILE_ATTRIBUTE_NORMAL, 0);
+            errorFile = CreateFile(Path.Combine(Paths.BepInExRootPath, "ErrorLog.log"), GENERIC_WRITE,
+                                   FILE_SHARE_READ,
+                                   0, CREATE_ALWAYS, FILE_ATTRIBUTE_NORMAL, 0);
             if (errorFile == INVALID_HANDLE_VALUE)
             {
                 Logger.Log(LogLevel.Warning, "Failed to open error log file; skipping error redirection");

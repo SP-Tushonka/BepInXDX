@@ -28,8 +28,8 @@ public static class ConsoleManager
 
     public static readonly ConfigEntry<bool> ConfigConsoleEnabled = ConfigFile.CoreConfig.Bind(
      "Logging.Console", "Enabled",
-     true,
-     "Enables showing a console for log output.");
+     false,
+     "Enables showing a console for log output. IL2CPP games also open it to generate interop assemblies. If this is disabled it closes once the game has started.");
 
     public static readonly ConfigEntry<bool> ConfigPreventClose = ConfigFile.CoreConfig.Bind(
      "Logging.Console", "PreventClose",
@@ -75,6 +75,8 @@ public static class ConsoleManager
     }
 
     public static bool ConsoleEnabled => EnableConsoleArgOverride ?? ConfigConsoleEnabled.Value;
+
+    internal static bool ConsoleDisabledByArgument => EnableConsoleArgOverride == false;
 
     // Held while writing, so a thread that is logging never writes to a console that is being closed
     internal static readonly object WriteLock = new();

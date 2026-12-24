@@ -12,6 +12,7 @@ using System.Text.RegularExpressions;
 using System.Threading;
 using System.Threading.Tasks;
 using BepInEx.Configuration;
+using BepInEx.IL2CPP.RuntimeFixes;
 using BepInEx.Logging;
 using BepInEx.Unity.Common;
 using BepInEx.Unity.IL2CPP.Hook;
@@ -117,6 +118,7 @@ internal static partial class Il2CppInteropManager
     private static string il2cppInteropBasePath;
 
     private static bool initialized;
+    private static ConsoleLogListener temporaryConsoleListener;
 
     public static string GameAssemblyPath => Environment.GetEnvironmentVariable("BEPINEX_GAME_ASSEMBLY_PATH") ??
                                              Path.Combine(Paths.GameRootPath,
@@ -263,6 +265,8 @@ internal static partial class Il2CppInteropManager
         if (!CheckIfGenerationRequired())
             return;
 
+        OpenTemporaryConsole();
+
         try
         {
             Directory.CreateDirectory(IL2CPPInteropAssemblyPath);
@@ -287,7 +291,42 @@ internal static partial class Il2CppInteropManager
         catch (Exception e)
         {
             Logger.LogError($"Failed to generate Il2Cpp interop assemblies: {e}");
+
+            // The console stays open so the error can be read
+            temporaryConsoleListener = null;
         }
+    }
+
+    private static void OpenTemporaryConsole()
+    {
+        if (ConsoleManager.ConsoleActive || ConsoleManager.ConsoleDisabledByArgument)
+            return;
+
+        if (!Utility.TryDo(ConsoleManager.CreateConsole, out var exception))
+        {
+            Logger.LogWarning($"Failed to open a console: {exception}");
+            return;
+        }
+
+        RedirectStdErrFix.Reapply();
+        ConsoleManager.SetConsoleTitle($"{Paths.DisplayName} {Paths.DisplayBepInExVersion} - {Paths.ProcessName}");
+
+        temporaryConsoleListener = new ConsoleLogListener();
+        BepInEx.Logging.Logger.Listeners.Add(temporaryConsoleListener);
+        Logger.LogMessage("Generating interop assemblies can take a few minutes. The console closes by itself once the game has started");
+    }
+
+    // Closing the console before the game has a window hands the focus to another program, and the game then opens behind it
+    internal static void CloseTemporaryConsole()
+    {
+        if (temporaryConsoleListener == null)
+            return;
+
+        BepInEx.Logging.Logger.Listeners.Remove(temporaryConsoleListener);
+        temporaryConsoleListener = null;
+
+        if (!Utility.TryDo(ConsoleManager.DetachConsole, out var exception))
+            Logger.LogWarning($"Failed to close the console: {exception}");
     }
 
     private static string ResolveUnityBaseLibrariesSource()
