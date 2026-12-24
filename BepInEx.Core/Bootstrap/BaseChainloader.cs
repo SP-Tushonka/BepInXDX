@@ -330,6 +330,8 @@ public abstract class BaseChainloader<TPlugin>
             try
             {
                 ConsoleManager.CreateConsole();
+                if (!Logger.Listeners.Any(x => x is ConsoleLogListener))
+                    Logger.Listeners.Add(new ConsoleLogListener());
             }
             catch { }
 
