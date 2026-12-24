@@ -19,6 +19,12 @@ public class ConsoleLogListener : ILogListener
     /// <inheritdoc />
     public void LogEvent(object sender, LogEventArgs eventArgs)
     {
+        lock (ConsoleManager.WriteLock)
+            Write(eventArgs);
+    }
+
+    private static void Write(LogEventArgs eventArgs)
+    {
         var stream = ConsoleManager.ConsoleStream;
         if (stream == null)
             return;

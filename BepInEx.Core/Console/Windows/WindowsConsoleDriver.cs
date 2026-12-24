@@ -131,6 +131,10 @@ internal class WindowsConsoleDriver : IConsoleDriver
         ConsoleOut.Close();
         ConsoleOut = null;
 
+        // Without an original output StandardOut writes to the console that was just closed
+        if (ConsoleWindow.OriginalStdoutHandle == IntPtr.Zero)
+            StandardOut = TextWriter.Null;
+
         ConsoleActive = false;
     }
 

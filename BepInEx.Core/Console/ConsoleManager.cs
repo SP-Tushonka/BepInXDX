@@ -76,6 +76,9 @@ public static class ConsoleManager
 
     public static bool ConsoleEnabled => EnableConsoleArgOverride ?? ConfigConsoleEnabled.Value;
 
+    // Held while writing, so a thread that is logging never writes to a console that is being closed
+    internal static readonly object WriteLock = new();
+
     internal static IConsoleDriver Driver { get; set; }
 
     /// <summary>
@@ -138,7 +141,8 @@ public static class ConsoleManager
 
         DriverCheck();
 
-        Driver.DetachConsole();
+        lock (WriteLock)
+            Driver.DetachConsole();
     }
 
     public static void SetConsoleTitle(string title)

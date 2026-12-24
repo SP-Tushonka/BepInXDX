@@ -13,7 +13,9 @@ namespace UnityInjector.ConsoleUtil;
 
 internal class ConsoleWindow
 {
+    private const int STD_INPUT_HANDLE = -10;
     private const int STD_OUTPUT_HANDLE = -11;
+    private const int STD_ERROR_HANDLE = -12;
     private const uint SC_CLOSE = 0xF060;
     private const uint MF_BYCOMMAND = 0x00000000;
 
@@ -21,6 +23,9 @@ internal class ConsoleWindow
     public static IntPtr ConsoleOutHandle;
     public static IntPtr OriginalStdoutHandle;
 
+    private static IntPtr originalStdinHandle;
+    private static IntPtr originalStderrHandle;
+    private static IntPtr consoleStderrHandle;
     private static bool methodsInited;
     private static SetForegroundWindowDelegate setForeground;
     private static GetForegroundWindowDelegate getForeground;
@@ -63,11 +68,16 @@ internal class ConsoleWindow
             // Store Current Window
             var currWnd = getForeground();
 
+            originalStdinHandle = GetStdHandle(STD_INPUT_HANDLE);
+            originalStderrHandle = GetStdHandle(STD_ERROR_HANDLE);
+
             if (!AllocConsole())
             {
                 var error = Marshal.GetLastWin32Error();
                 if (error != 5) throw new Win32Exception("AllocConsole() failed");
             }
+
+            consoleStderrHandle = GetStdHandle(STD_ERROR_HANDLE);
 
             // A game that hands the foreground to another process cannot take it back, and DXGI then refuses exclusive fullscreen
             if (currWnd != IntPtr.Zero && getWindowThreadProcessId(currWnd, out var owner) != 0 && owner == GetCurrentProcessId())
@@ -82,7 +92,10 @@ internal class ConsoleWindow
 
         if (OriginalStdoutHandle != IntPtr.Zero && ConsoleManager.ConfigConsoleOutRedirectType.Value ==
             ConsoleManager.ConsoleOutRedirectType.ConsoleOut)
+        {
             CloseHandle(OriginalStdoutHandle);
+            OriginalStdoutHandle = IntPtr.Zero;
+        }
 
         IsAttached = true;
     }
@@ -114,6 +127,11 @@ internal class ConsoleWindow
 
         if (!SetStdHandle(STD_OUTPUT_HANDLE, OriginalStdoutHandle))
             throw new Win32Exception("SetStdHandle() failed");
+
+        // Windows keeps the handles of the closed console, and the next file the game opens can get the same handle
+        SetStdHandle(STD_INPUT_HANDLE, originalStdinHandle);
+        if (GetStdHandle(STD_ERROR_HANDLE) == consoleStderrHandle)
+            SetStdHandle(STD_ERROR_HANDLE, originalStderrHandle);
 
         IsAttached = false;
     }
