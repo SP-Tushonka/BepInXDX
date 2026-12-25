@@ -118,6 +118,7 @@ internal static partial class Il2CppInteropManager
     private static string il2cppInteropBasePath;
 
     private static bool initialized;
+    private static bool interopReady;
     private static ConsoleLogListener temporaryConsoleListener;
 
     public static string GameAssemblyPath => Environment.GetEnvironmentVariable("BEPINEX_GAME_ASSEMBLY_PATH") ??
@@ -237,6 +238,20 @@ internal static partial class Il2CppInteropManager
                    : null;
     }
 
+    // Every reference to a name gets the same assembly. A mod's own copy would take the place of the game's for the
+    // interop assemblies and all other mods
+    internal static bool TryResolveInterop(AssemblyName assemblyName, out Assembly assembly)
+    {
+        assembly = null;
+        if (!interopReady || !Utility.TryResolveDllAssembly(assemblyName, IL2CPPInteropAssemblyPath, out assembly))
+            return false;
+
+        if (Utility.TryResolveDllAssembly(assemblyName, Paths.PluginPath, path => path, out var ignored))
+            Logger.LogWarning($"Ignored {Path.GetRelativePath(Paths.PluginPath, ignored)}. The game has its own {assemblyName.Name} and every mod gets that one");
+
+        return true;
+    }
+
     public static void Initialize()
     {
         if (initialized)
@@ -247,6 +262,7 @@ internal static partial class Il2CppInteropManager
         AppDomain.CurrentDomain.AssemblyResolve += ResolveInteropAssemblies;
 
         GenerateInteropAssemblies();
+        interopReady = true;
         var interopLogger = LoggerFactory.CreateLogger("Il2CppInterop");
 
         var unityVersion = UnityInfo.Version;

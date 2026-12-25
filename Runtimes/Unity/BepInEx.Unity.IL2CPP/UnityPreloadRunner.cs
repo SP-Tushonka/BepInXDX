@@ -40,6 +40,7 @@ internal static class UnityPreloaderRunner
             return foundAssembly;
 
         if (Utility.TryResolveDllAssembly(assemblyName, Paths.BepInExAssemblyDirectory, out foundAssembly)
+         || Il2CppInteropManager.TryResolveInterop(assemblyName, out foundAssembly)
          || Utility.TryResolveDllAssembly(assemblyName, Paths.PatcherPluginPath, out foundAssembly)
          || Utility.TryResolveDllAssembly(assemblyName, Paths.PluginPath, out foundAssembly))
             return foundAssembly;
