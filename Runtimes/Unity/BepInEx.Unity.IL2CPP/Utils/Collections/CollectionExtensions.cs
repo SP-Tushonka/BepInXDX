@@ -1,11 +1,13 @@
-﻿using Il2CppSystem.Collections;
+﻿using Il2CppInterop.Runtime;
+using Il2CppInterop.Runtime.Runtime;
+using Il2CppSystem.Collections;
 
 namespace BepInEx.Unity.IL2CPP.Utils.Collections;
 
 public static class CollectionExtensions
 {
     public static IEnumerator WrapToIl2Cpp(this System.Collections.IEnumerator self) =>
-        new Il2CppManagedEnumerator(self).Cast<IEnumerator>();
+        Il2CppObjectPool.Get<IEnumerator>(ManagedArguments.ToIl2CppEnumerator(self));
 
     public static System.Collections.IEnumerator WrapToManaged(this IEnumerator self) =>
         new ManagedIl2CppEnumerator(self);
