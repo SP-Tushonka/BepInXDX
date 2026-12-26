@@ -76,13 +76,15 @@ public class IL2CPPChainloader : BaseChainloader<BasePlugin>
         PreloaderLogger.Log.Log(LogLevel.Debug, "Runtime invoke patched");
     }
 
-    private static IntPtr OnInvokeMethod(IntPtr method, IntPtr obj, IntPtr parameters, IntPtr exc)
+    private static unsafe IntPtr OnInvokeMethod(IntPtr method, IntPtr obj, IntPtr parameters, IntPtr exc)
     {
-        var methodName = Marshal.PtrToStringAnsi(Il2CppInterop.Runtime.IL2CPP.il2cpp_method_get_name(method));
+        // This hook also sees calls made by plugins during Load. Avoid allocating a string for each call.
+        var name = (byte*)Il2CppInterop.Runtime.IL2CPP.il2cpp_method_get_name(method);
+        var methodName = MemoryMarshal.CreateReadOnlySpanFromNullTerminated(name);
 
         var unhook = false;
 
-        if (methodName == "Internal_ActiveSceneChanged")
+        if (methodName.SequenceEqual("Internal_ActiveSceneChanged"u8))
             try
             {
                 // Unhook up front so the detour fires once even if setup below throws.
