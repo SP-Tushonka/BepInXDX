@@ -139,10 +139,6 @@ public static class Logger
             {
                 item.LogEvent += InternalLogEvent;
                 base.Add(item);
-                var copy = new List<ILogSource>(BaseList.Count + 1);
-                copy.AddRange(BaseList);
-                copy.Add(item);
-                BaseList = copy;
             }
         }
 
