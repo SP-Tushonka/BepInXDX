@@ -61,14 +61,9 @@ public static class LogLevelExtensions
     /// <returns>The highest log level supplied.</returns>
     public static LogLevel GetHighestLevel(this LogLevel levels)
     {
-        var enums = Enum.GetValues(typeof(LogLevel));
-        Array.Sort(enums);
-
-        foreach (LogLevel e in enums)
-            if ((levels & e) != LogLevel.None)
-                return e;
-
-        return LogLevel.None;
+        // More severe levels use lower bits. Isolate the lowest known bit, or zero for None.
+        var mask = (int) (levels & LogLevel.All);
+        return (LogLevel) (mask & -mask);
     }
 
     /// <summary>
