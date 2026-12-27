@@ -1,5 +1,4 @@
 using System;
-using System.Collections.Generic;
 using System.Runtime.InteropServices;
 
 namespace BepInEx.Unity.IL2CPP.Hook.Dobby;
@@ -13,8 +12,6 @@ internal static unsafe class DobbyNearSearch
     // Dobby searches 2 GB either side in steps of the allocation granularity, see NearMemoryArena.cc in BepInEx/Dobby 1.0.5
     private const ulong Range = 2UL * 1024 * 1024 * 1024;
     private const ulong Page = 0x10000;
-    private const uint MemCommit = 0x1000;
-    private const uint MemReserve = 0x2000;
     private const uint MemFree = 0x10000;
 
     /// <summary>
@@ -27,40 +24,45 @@ internal static unsafe class DobbyNearSearch
         var position = (ulong) function;
         var min = NextPage(position > position - Range ? position - Range : 0);
         var max = PrevPage(position < position + Range ? position + Range : ulong.MaxValue);
-        var layout = Layout();
-        if (layout.Count == 0)
+        if (!Query(min, out var first))
+            return true;
+
+        // Dobby compares with the end of the last region before the range. A free region starts at that end.
+        var straddles = first.State != MemFree && (ulong) first.BaseAddress < min;
+        var previousEnd = (ulong) first.BaseAddress;
+        if (straddles)
+            previousEnd += first.RegionSize;
+        else if (first.State != MemFree && Query(min - 1, out var below) && below.State == MemFree)
+            previousEnd = (ulong) below.BaseAddress;
+
+        if (IsFree(min) && (previousEnd == 0 || NextRegion(max, out var above) && above.End > max))
             return true;
 
         var assume = min;
-        if (min < layout[0].Start && IsFree(assume))
-            return true;
-
-        if (max < layout[layout.Count - 1].End && IsFree(assume))
-            return true;
-
-        for (var i = 0; i < layout.Count; i++)
+        var previousInRange = false;
+        var address = straddles ? previousEnd : min;
+        while (NextRegion(address, out var region))
         {
-            var region = layout[i];
-            if (region.End >= max || region.Start < min)
-                continue;
-
-            if (i >= 1 && assume == min)
+            if (previousInRange && previousEnd < region.Start)
             {
-                var previousEnd = NextPage(layout[i - 1].End);
-                if (region.Start > previousEnd)
-                {
-                    assume = Math.Max(min, previousEnd);
-                    if (IsFree(assume))
-                        return true;
-                }
-            }
-
-            if (i <= layout.Count - 2 && region.End < layout[i + 1].Start)
-            {
-                assume = NextPage(region.End);
+                assume = NextPage(previousEnd);
                 if (IsFree(assume))
                     return true;
             }
+
+            if (region.End >= max)
+                return false;
+
+            if (previousEnd != 0 && assume == min && region.Start > NextPage(previousEnd))
+            {
+                assume = Math.Max(min, NextPage(previousEnd));
+                if (IsFree(assume))
+                    return true;
+            }
+
+            previousEnd = region.End;
+            previousInRange = true;
+            address = region.End;
         }
 
         return false;
@@ -74,28 +76,31 @@ internal static unsafe class DobbyNearSearch
     ///     Whether VirtualAlloc of one allocation granule at the address would succeed
     /// </summary>
     private static bool IsFree(ulong address) =>
-        VirtualQuery((nint) address, out var info, (nuint) sizeof(MemoryBasicInformation)) != 0
-     && info.State == MemFree
-     && (ulong) info.BaseAddress + info.RegionSize >= address + Page;
+        Query(address, out var info) && info.State == MemFree && (ulong) info.BaseAddress + info.RegionSize >= address + Page;
 
     /// <summary>
-    ///     Committed and reserved regions in address order, the way Dobby lists them
+    ///     Find the first committed or reserved region at or after an address
     /// </summary>
-    private static List<(ulong Start, ulong End)> Layout()
+    private static bool NextRegion(ulong address, out Region region)
     {
-        var layout = new List<(ulong Start, ulong End)>();
-        ulong address = 0;
-        while (VirtualQuery((nint) address, out var info, (nuint) sizeof(MemoryBasicInformation)) != 0)
+        while (Query(address, out var info))
         {
             var start = (ulong) info.BaseAddress;
-            if ((info.State & (MemCommit | MemReserve)) != 0)
-                layout.Add((start, start + info.RegionSize));
+            region = new Region(start, start + info.RegionSize);
+            if (info.State != MemFree)
+                return true;
 
-            address = start + info.RegionSize;
+            address = region.End;
         }
 
-        return layout;
+        region = default;
+        return false;
     }
+
+    private static bool Query(ulong address, out MemoryBasicInformation info) =>
+        VirtualQuery((nint) address, out info, (nuint) sizeof(MemoryBasicInformation)) != 0;
+
+    private readonly record struct Region(ulong Start, ulong End);
 
     [DllImport("kernel32.dll")]
     private static extern nuint VirtualQuery(nint address, out MemoryBasicInformation buffer, nuint length);
